@@ -1,1 +1,28 @@
-
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cassino Club</title><link rel="stylesheet" href="style.css"></head>
+<body><main class="app">
+<header><div class="brandmark">♠</div><div><h1>Cassino Club</h1><p>Private card rooms · Free to play</p></div><span class="live">● ONLINE</span></header>
+<section id="lobby" class="panel">
+  <h2>Play with your people</h2><p class="muted">Create a private room or join with a room code.</p>
+  <label>Your name<input id="name" maxlength="18" placeholder="Enter your name" value="Player"></label>
+  <div class="two">
+    <div class="choice"><h3>Create a room</h3><label>Game mode<select id="mode"><option value="solo">Free-for-all</option><option value="teams">2 vs 2 teams (4 players)</option></select></label><button id="create">Create private room</button></div>
+    <div class="choice"><h3>Join a room</h3><label>Room code<input id="roomCode" maxlength="6" placeholder="ABC123"></label><button id="join" class="secondary">Join room</button></div>
+  </div><p id="lobbyError" class="error"></p>
+  <div class="rules"><b>Your house rules</b><span>Match rank only · Suits and colours don't matter · No combinations · No Jokers</span><span>Scoring: number cards = 5 points; A, J, Q, K = 10 points each.</span></div>
+</section>
+<section id="room" class="hidden">
+  <div class="roombar panel"><div><span class="eyebrow">PRIVATE ROOM</span><h2 id="roomTitle">------</h2></div><button id="copy" class="secondary small">Copy code</button></div>
+  <div class="panel playersPanel"><div class="sectionhead"><h3>Players</h3><span id="playerCount" class="muted"></span></div><div id="players" class="players"></div><p id="waiting" class="muted">Waiting for friends to join...</p><button id="start">Start game</button><p id="roomError" class="error"></p></div>
+  <section id="board" class="panel hidden">
+    <div class="sectionhead"><div><span class="eyebrow">TABLE</span><h2>Capture matching cards</h2></div><span id="turn" class="turn"></span></div>
+    <div id="tableCards" class="cards tablecards"></div>
+    <div class="sectionhead handhead"><div><span class="eyebrow">YOUR HAND</span><h3>Choose a card to play</h3></div><span id="deckCount" class="muted"></span></div>
+    <div id="hand" class="cards"></div>
+    <p id="gameMessage" class="message"></p>
+    <div class="scorebox"><h3>Scoreboard</h3><div id="scores"></div></div>
+  </section>
+  <button id="leave" class="textbutton">Leave room</button>
+</section>
+<footer>Made for friends. No money, betting, deposits or withdrawals.</footer>
+</main><script src="/socket.io/socket.io.js"></script><script src="app.js"></script></body></html>
