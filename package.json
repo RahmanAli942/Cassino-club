@@ -1,10 +1,17 @@
 {
   "name": "cassino-club",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "Private-room, free-to-play Cassino card game",
+  "description": "Free-to-play private-room Pakistani Daketi & Cassino Club multiplayer card game",
   "main": "server.js",
-  "scripts": {"start": "node server.js"},
-  "engines": {"node": ">=18"},
-  "dependencies": {"express": "^4.21.2", "socket.io": "^4.8.1"}
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
 }

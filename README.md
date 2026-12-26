@@ -1,27 +1,46 @@
-# Cassino Club
+# Cassino Club — Daketi Edition
 
-A free-to-play, private-room Cassino-style card game prototype.
+A completely free-to-play, private-room **Pakistani Daketi / Cassino** multiplayer card game built with Node.js, Express, and Socket.IO. Ready to deploy directly on **Render**. No money, betting, coins, deposits, or payment features.
 
-## Included rules
-- Standard 52-card deck, no Jokers.
-- 2–4 players; solo/free-for-all, or 2-vs-2 teams (team mode requires 4 players).
-- Four cards are dealt to each player and four are placed face-up on the table.
-- Players play one card on their turn. If one or more table cards have the same rank, all cards of that rank are captured. Suit/colour does not matter.
-- If no same-rank card is on the table, the played card is placed on the table.
-- When all players run out of hand cards, four more are dealt to each player until the deck is exhausted.
-- House scoring in this prototype: each number card 1–9 = 5 points; A/J/Q/K = 10 points.
+## What's New in v2.0
+- **Pure Pakistani Daketi rules**
+  - Draw 1 card from the deck on your turn, then play 1 card (keeps your turn when you capture, steal, or self-stack while the deck still has cards).
+  - **Top-Group Only Daketi Steal:** matching an opponent's exposed top card steals **only** the contiguous matching-rank cards at the top of their pile. Cards underneath stay safe!
+  - **Self-Stacking onto My Pile:** play a matching-rank card onto your own pile to increase the top group and keep your turn.
+  - **Final Round:** once the deck hits 0, players play 1 card per turn alternating until hands are empty (no extra turns). Leftover table cards go to the last capturer.
+  - **Zero match hints:** no glow recommendations, so you can genuinely miss shots!
+- **Modes & Bots:** `1v1`, `1v1v1`, `2v2` (teams with teammate-steal protection & combined scores), and `1v1v1v1` — both in **instant local Play vs Bots** and **online Private Rooms** (hosts can also add/remove Casual, Smart, or Pro bots and swap 2v2 teams!).
+- **Modern Mobile-First UI:**
+  - Relocated **My Pile** inside the felt table with a dedicated two-row bottom dock (no overlapping cards).
+  - **Burgundy Lounge** (default), **Emerald Classic**, and **Royal Sapphire** felt themes.
+  - **Jumbo-index playing cards** with underlined `6`/`9` and custom vector `J`/`Q`/`K`/`A` emblems.
+  - **Collected Cards Vault** showing Pinned Top Card Spotlight, two-band Stack Order (`Exposed Top Group` vs `Protected Underneath`), and `By Rank` view.
+  - **Pointer Drag-and-Drop + Tap targeting**, smooth staggered animations (`Slow` / `Normal` / `Fast`), Last-Move ribbon + Match Log drawer, quick reactions, synthesized Web Audio SFX + Test Sound, and **Yes / No exit & back-button protection**.
+- **Multiplayer Polish (Render Ready):**
+  - Cryptographically shuffled 52-card deck (`crypto.randomBytes`), collision-safe 6-char room codes, reconnect recovery, server-side bot takeover if someone disconnects mid-game, host rematch button, and `/health` endpoint.
+  - Host-selectable scoring: **Standard 5/10** (default: A/J/Q/K = 10, 2–10 = 5) or **Classic Daketi Bonus** (`A = 20, 10/J/Q/K = 10, 2–9 = 5`).
 
-## Run locally
+## Files Structure
+- `package.json` — Dependencies & Render start script (`node server.js`, Node >= 18)
+- `server.js` — Express static server, Socket.IO multiplayer & authoritative Daketi engine
+- `public/index.html` — Lobby, tabletop, Vault, Log, Settings, Exit & End-of-Match modals
+- `public/style.css` — Responsive felt themes, jumbo cards, animations, pointer-safe FX layers
+- `public/app.js` — Local instant bot engine + live Socket.IO multiplayer client, drag-and-drop & SFX
+- `README.md` — Documentation
+
+## Run Locally
 1. Install Node.js 18 or newer.
-2. In this folder run `npm install`.
+2. Run `npm install`.
 3. Run `npm start`.
-4. Open http://localhost:3000.
+4. Open `http://localhost:3000`.
 
-To play with someone on another device over the internet, deploy this Node app to a host that supports persistent WebSocket connections (for example, Render). Share the deployed URL and room code.
+## Deploy on Render
+1. Push all files to your GitHub repository (`RahmanAli942/Cassino-club`).
+2. Render Web Service settings:
+   - **Build Command:** `npm install`
+   - **Start Command:** `npm start`
+   - **Health Check Path (optional):** `/health`
+3. If **Auto-Deploy** is enabled, pushing updates redeploys automatically. Note that rooms are held in memory, so redeploys clear active matches.
 
-## Important prototype limitations
-- Rooms are held in server memory. They are lost when the server restarts or redeploys. There is no permanent database, account system, or saved match history.
-- This is a casual prototype, not a hardened public service. Anyone who knows a room code may attempt to join before the game starts. Do not enter personal or sensitive information.
-- The initial version has no reconnect recovery, anti-cheat hardening, or persistent database.
-- Team labels are assigned in join order: players 1 and 3 are Team A; players 2 and 4 are Team B.
-- The scoring rule was interpreted as each captured card scoring 5 points for ranks 1–9 and 10 points for A/J/Q/K. Confirm this matches your house rules before a serious game.
+## Free-to-Play Note
+Made purely for fun with friends. No real money, gambling, betting, deposits, or withdrawals.
