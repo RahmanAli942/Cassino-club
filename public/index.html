@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#4d1526">
+  <meta name="description" content="Cassino Club — free private-room Pakistani Daketi card game. Play bots or friends, no money, no betting.">
   <title>Cassino Club — Daketi</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -16,15 +18,28 @@
 <div id="toast-layer" aria-hidden="true"></div>
 <div id="drag-layer" aria-hidden="true"></div>
 <div id="confetti-layer" aria-hidden="true"></div>
+<div id="shuffle-layer" class="hidden" aria-hidden="true">
+  <div class="shuffle-stage">
+    <div class="shuffle-deck left"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="shuffle-deck right"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="shuffle-caption">Shuffling the deck…</div>
+  </div>
+</div>
 
 <!-- ==================== LOBBY SCREEN ==================== -->
 <section id="screen-lobby" class="lobby-screen">
   <div class="lobby-shell">
     <header class="lobby-header">
+      <div class="hero-cards" aria-hidden="true">
+        <span class="hero-card hc-1"><b>A</b><i>♠</i></span>
+        <span class="hero-card hc-2"><b>K</b><i>♥</i></span>
+        <span class="hero-card hc-3"><b>Q</b><i>♦</i></span>
+        <span class="hero-card hc-4"><b>J</b><i>♣</i></span>
+      </div>
       <div class="brand-crest" aria-hidden="true">♠</div>
-      <div>
-        <h1>Cassino Club</h1>
-        <p>Free to play · Daketi</p>
+      <div class="brand-text">
+        <h1>Cassino <span>Club</span></h1>
+        <p>Pakistani Daketi · Free to play</p>
       </div>
       <button type="button" id="lobby-settings-btn" class="icon-btn" aria-label="Settings" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -34,12 +49,12 @@
     <div class="lobby-card">
       <label class="field-label">
         Your Name
-        <input id="player-name" class="field-input" maxlength="18" placeholder="Enter your name" value="You">
+        <input id="player-name" class="field-input" maxlength="18" placeholder="Enter your name" value="You" autocomplete="nickname" enterkeyhint="done">
       </label>
 
       <div class="seg-tabs" role="tablist">
-        <button type="button" id="tab-bots" class="seg-tab active" role="tab">Play Bots</button>
-        <button type="button" id="tab-room" class="seg-tab" role="tab">Private Room</button>
+        <button type="button" id="tab-bots" class="seg-tab active" role="tab" aria-selected="true">Play Bots</button>
+        <button type="button" id="tab-room" class="seg-tab" role="tab" aria-selected="false">Private Room</button>
       </div>
 
       <!-- Format picker shared across setup -->
@@ -91,12 +106,19 @@
             <span id="conn-label">Live Multiplayer</span>
           </div>
 
+          <div class="section-label">Bot Level (for bots you add)</div>
+          <div class="pill-row" id="room-bot-diff-row" style="margin-bottom:14px;">
+            <button type="button" class="pill-choice" data-diff="casual">Casual</button>
+            <button type="button" class="pill-choice active" data-diff="smart">Smart</button>
+            <button type="button" class="pill-choice" data-diff="pro">Pro</button>
+          </div>
+
           <button type="button" id="btn-create-room" class="btn-primary">Create Private Room</button>
 
           <div class="divider-or" style="margin:14px 0;">or join</div>
 
           <div class="join-row">
-            <input id="join-code-input" class="field-input code-input" maxlength="6" placeholder="ABC123" autocapitalize="characters">
+            <input id="join-code-input" class="field-input code-input" maxlength="6" placeholder="ABC123" autocapitalize="characters" autocomplete="off" enterkeyhint="go" aria-label="Room code">
             <button type="button" id="btn-join-room" class="btn-secondary btn-compact">Join</button>
           </div>
           <p id="lobby-error" class="error-line" style="margin-top:8px;"></p>
@@ -143,7 +165,12 @@
       </div>
     </div>
 
-    <div class="lobby-footer">Free forever · No money or betting</div>
+    <div class="how-chips" aria-label="How Daketi works">
+      <span><b>1</b> Draw a card</span>
+      <span><b>2</b> Match to capture</span>
+      <span><b>3</b> Daketi the top group</span>
+    </div>
+    <div class="lobby-footer">Free forever · No money or betting · Private rooms with friends</div>
   </div>
 </section>
 
@@ -154,7 +181,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
     </button>
 
-    <div id="turn-pill" class="turn-pill">
+    <div id="turn-pill" class="turn-pill" role="status" aria-live="polite">
       <span class="turn-dot"></span>
       <span id="turn-pill-text">1v1 · Your Turn</span>
     </div>
@@ -186,9 +213,10 @@
 
         <!-- Prompt + Deck -->
         <div class="center-zone">
-          <div id="table-prompt" class="table-prompt">Tap deck to draw</div>
+          <div id="table-prompt" class="table-prompt" role="status" aria-live="polite">Tap deck to draw</div>
           <button type="button" id="deck-btn" class="deck-btn" aria-label="Draw deck">
             <div class="deck-stack">
+              <span class="deck-emblem" aria-hidden="true">♠</span>
               <div class="deck-ring">
                 <strong id="deck-count">40</strong>
                 <small id="deck-sub">DECK</small>
@@ -198,7 +226,7 @@
         </div>
 
         <!-- Face-up Table Drop Zone -->
-        <div id="table-zone" class="table-cards-zone" aria-label="Table cards drop zone"></div>
+        <div id="table-zone" class="table-cards-zone" role="button" tabindex="0" aria-label="Table cards. Activate to play the selected card onto the table."></div>
 
         <!-- Relocated My Pile inside Felt -->
         <div id="my-pile-wrap" class="my-pile-wrap"></div>
@@ -215,7 +243,7 @@
       </button>
       <button type="button" id="btn-all-piles" class="dock-pill">All Piles</button>
       <div id="dock-team-pill" class="dock-pill team-pill hidden">A: 0 · B: 0</div>
-      <button type="button" id="btn-react-toggle" class="react-trigger" aria-label="Reactions" title="Reactions">
+      <button type="button" id="btn-react-toggle" class="react-trigger" aria-label="Reactions" aria-expanded="false" title="Reactions">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
       </button>
       <div id="reaction-popover" class="reaction-popover hidden">
@@ -228,12 +256,12 @@
       </div>
     </div>
 
-    <div id="hand-tray" class="hand-tray" aria-label="Your hand"></div>
+    <div id="hand-tray" class="hand-tray" role="group" aria-label="Your hand"></div>
   </div>
 </section>
 
 <!-- ==================== VAULT MODAL ==================== -->
-<div id="modal-vault" class="modal-backdrop hidden">
+<div id="modal-vault" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Collected Cards Vault">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>Collected Cards Vault</h3>
@@ -253,7 +281,7 @@
 </div>
 
 <!-- ==================== MATCH LOG MODAL ==================== -->
-<div id="modal-log" class="modal-backdrop hidden">
+<div id="modal-log" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Match Log">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>Match Log</h3>
@@ -268,7 +296,7 @@
 </div>
 
 <!-- ==================== SETTINGS MODAL ==================== -->
-<div id="modal-settings" class="modal-backdrop hidden">
+<div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Settings">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>Settings</h3>
@@ -308,7 +336,7 @@
           <strong>Auto-Draw</strong>
           <small>Draw automatically on your turn</small>
         </div>
-        <button type="button" id="toggle-autodraw" class="switch-btn" aria-label="Auto Draw"></button>
+        <button type="button" id="toggle-autodraw" class="switch-btn" role="switch" aria-checked="false" aria-label="Auto Draw"></button>
       </div>
 
       <div class="toggle-row">
@@ -316,7 +344,7 @@
           <strong>Sound Effects</strong>
           <small>Soft card taps, captures &amp; Daketi hits</small>
         </div>
-        <button type="button" id="toggle-sound" class="switch-btn on" aria-label="Sound Effects"></button>
+        <button type="button" id="toggle-sound" class="switch-btn on" role="switch" aria-checked="true" aria-label="Sound Effects"></button>
       </div>
 
       <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
@@ -328,7 +356,7 @@
 </div>
 
 <!-- ==================== YES/NO EXIT CONFIRM ==================== -->
-<div id="modal-exit" class="modal-backdrop hidden">
+<div id="modal-exit" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Leave Match">
   <div class="modal-sheet narrow">
     <div class="modal-head">
       <h3>Leave Match?</h3>
@@ -346,7 +374,7 @@
 </div>
 
 <!-- ==================== MATCH SUMMARY MODAL ==================== -->
-<div id="modal-summary" class="modal-backdrop hidden">
+<div id="modal-summary" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Match Over">
   <div class="modal-sheet">
     <div class="modal-head">
       <h3>Match Over</h3>

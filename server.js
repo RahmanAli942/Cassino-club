@@ -2,6 +2,7 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const crypto = require("crypto");
+const path = require("path");
 
 const app = express();
 const server = http.createServer(app);
@@ -12,7 +13,12 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 3000;
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public"), {
+  setHeaders(res, filePath) {
+    // Game code must never be served stale after a deploy.
+    if (/\.(html|js|css)$/.test(filePath)) res.setHeader("Cache-Control", "no-cache");
+  }
+}));
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, rooms: rooms.size, uptime: Math.round(process.uptime()) });
@@ -390,9 +396,9 @@ function performDraw(room, player) {
     playerId: player.id,
     playerName: player.name,
     isBot: !!player.isBot,
-    deckCount: room.deck.length,
-    // Keep card hidden for opponents!
-    cardId: card.id
+    deckCount: room.deck.length
+    // Never include the drawn card (or its id, which encodes rank+suit):
+    // opponents must not learn what was drawn. The drawer gets it via callback.
   });
 
   if (player.isBot) return { ok: true, card };
@@ -408,7 +414,8 @@ function performPlay(room, player, { cardId, targetType, targetPlayerId }) {
   if (idx < 0) return { ok: false, error: "Card not in hand." };
   const card = player.hand[idx];
 
-  const tType = targetType === "opponent" || targetType === "self" ? targetType : "table";
+  if (!["table", "opponent", "self"].includes(targetType)) return { ok: false, error: "Invalid target." };
+  const tType = targetType;
   const scoring = room.scoring;
 
   if (tType === "opponent") {
@@ -579,7 +586,9 @@ function chooseBotMove(room, bot) {
       // Slightly prefer discarding ranks with lowest points
       discardScore -= sumPoints(room.table.filter(c => c.rank === card.rank), scoring);
     }
-    moves.push({ cardId: card.id, targetType: "table", targetPlayerId: null, kind: "discard", score: discardScore - 20 });
+    if (!tMatches.length) {
+      moves.push({ cardId: card.id, targetType: "table", targetPlayerId: null, kind: "discard", score: discardScore - 20 });
+    }
   }
 
   const positive = moves.filter(m => m.kind !== "discard");
@@ -589,6 +598,7 @@ function chooseBotMove(room, bot) {
     if (positive.length && Math.random() < 0.62) {
       return positive[Math.floor(Math.random() * positive.length)];
     }
+    if (!discards.length) return positive[Math.floor(Math.random() * positive.length)] || moves[0];
     return discards[Math.floor(Math.random() * discards.length)] || moves[0];
   }
 
@@ -643,6 +653,15 @@ function scheduleBotIfNeeded(room, isInitial) {
       if (move) performPlay(room, cur, move);
     }
   }, stepDelay);
+}
+
+function validateStartable(room) {
+  const n = room.players.length;
+  if (n < 2) return "Add a friend or a bot first.";
+  if (room.format === "1v1" && n !== 2) return "1v1 mode needs exactly 2 players.";
+  if (room.format === "1v1v1" && n !== 3) return "1v1v1 mode needs 3 players (add a bot to fill).";
+  if (room.isTeams && n !== 4) return "2v2 mode needs 4 players (you can add bots).";
+  return null;
 }
 
 /* ---------------- ROOM MANAGEMENT ---------------- */
@@ -825,6 +844,12 @@ io.on("connection", socket => {
 
   socket.on("joinRoom", (payload, cb) => {
     try {
+      const now = Date.now();
+      socket.data.joinAttempts = (socket.data.joinAttempts || []).filter(t => now - t < 60_000);
+      if (socket.data.joinAttempts.length >= 12) {
+        return cb?.({ ok: false, error: "Too many join attempts. Wait a minute and try again." });
+      }
+      socket.data.joinAttempts.push(now);
       const { name, code: rawCode, clientId } = payload || {};
       const codeUpper = String(rawCode || "").trim().toUpperCase();
       const room = rooms.get(codeUpper);
@@ -891,6 +916,9 @@ io.on("connection", socket => {
     if (!room) return cb?.({ ok: false, error: "Room expired." });
     const existing = room.players.find(p => !p.isBot && p.clientId === String(clientId || ""));
     if (!existing) return cb?.({ ok: false, error: "Seat not found." });
+    if (socket.data.roomCode && socket.data.roomCode !== room.code) {
+      removePlayerExplicit(socket, { forceRemove: true });
+    }
 
     clearDisconnectTimer(existing);
     existing.socketId = socket.id;
@@ -994,15 +1022,9 @@ io.on("connection", socket => {
     if (!room) return cb?.({ ok: false, error: "Join a room first." });
     const player = findPlayerBySocket(room, socket.id);
     if (!player || player.id !== room.hostId) return cb?.({ ok: false, error: "Only the room host can start." });
-    const fmt = getFormatInfo(room);
-    if (room.players.length < 2) return cb?.({ ok: false, error: "Add a friend or a bot first." });
-    if (room.isTeams && room.players.length !== 4) return cb?.({ ok: false, error: "2v2 mode needs 4 players (you can add bots)." });
-    if (room.players.length < fmt.maxPlayers && room.format !== "1v1v1v1") {
-      // Allow 1v1v1v1 with 2+ humans/bots, while requiring exact count for 1v1v1 (3) and 2v2 (4)
-      if (room.format === "1v1v1" && room.players.length !== 3) {
-        return cb?.({ ok: false, error: "1v1v1 mode needs 3 players (add a bot to fill)." });
-      }
-    }
+    if (room.started && !room.finished) return cb?.({ ok: false, error: "Game already in progress." });
+    const startError = validateStartable(room);
+    if (startError) return cb?.({ ok: false, error: startError });
     startMatch(room);
     cb?.({ ok: true });
   });
@@ -1012,6 +1034,9 @@ io.on("connection", socket => {
     if (!room) return cb?.({ ok: false, error: "Room not found." });
     const player = findPlayerBySocket(room, socket.id);
     if (!player || player.id !== room.hostId) return cb?.({ ok: false, error: "Only host can start rematch." });
+    if (!room.finished) return cb?.({ ok: false, error: "Finish the current match first." });
+    const startError = validateStartable(room);
+    if (startError) return cb?.({ ok: false, error: startError });
     startMatch(room);
     cb?.({ ok: true });
   });
@@ -1068,6 +1093,17 @@ setInterval(() => {
   }
 }, 1000 * 60 * 30).unref();
 
-server.listen(PORT, () => {
-  console.log(`Cassino Club v2.0 running on port ${PORT}`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`Cassino Club v2.0 running on port ${PORT}`);
+  });
+}
+
+module.exports = {
+  app, server, io, rooms,
+  _test: {
+    cardPoints, sumPoints, getTopGroup, makeDeck, chooseBotMove,
+    performDraw, performPlay, startMatch, finishMatch, advanceTurn,
+    clearBotTimer, roomPublicState, validateStartable
+  }
+};
